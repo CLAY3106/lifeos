@@ -1,3 +1,41 @@
+from datetime import date, datetime, timezone
+
+import app.services.expenses_service as expenses_service
+
+
+class _FrozenClock:
+    """Stands in for the datetime class so get_period_bounds sees a fixed UTC time."""
+
+    current: datetime | None = None
+
+    @classmethod
+    def now(cls, tz=None):
+        return cls.current
+
+
+def test_month_bounds_use_utc_date_at_month_boundary(monkeypatch):
+    # 23:30 UTC on Jan 31 is already Feb 1 in UTC+9 (JST).
+    # spent_at is stored in UTC, so the month bounds must follow the UTC date
+    # or a Jan 31 evening expense falls outside the current month on a JST host.
+    _FrozenClock.current = datetime(2026, 1, 31, 23, 30, tzinfo=timezone.utc)
+    monkeypatch.setattr(expenses_service, "datetime", _FrozenClock)
+
+    start, end = expenses_service.get_period_bounds("month")
+
+    assert start == date(2026, 1, 1)
+    assert end == date(2026, 2, 1)
+
+
+def test_month_bounds_rollover_just_after_utc_midnight(monkeypatch):
+    _FrozenClock.current = datetime(2026, 2, 1, 0, 30, tzinfo=timezone.utc)
+    monkeypatch.setattr(expenses_service, "datetime", _FrozenClock)
+
+    start, end = expenses_service.get_period_bounds("month")
+
+    assert start == date(2026, 2, 1)
+    assert end == date(2026, 3, 1)
+
+
 def test_create_expense(client, demo_user, auth_headers):
     response = client.post(
         "/expenses",

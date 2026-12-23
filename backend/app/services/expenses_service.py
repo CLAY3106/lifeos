@@ -55,7 +55,8 @@ def get_period_bounds(period: str) -> tuple[date, date]:
     Raises:
         ValueError: If period is not one of the valid options
     """
-    today = date.today()
+    # spent_at is stored in UTC, so the reference date must be UTC too
+    today = datetime.now(timezone.utc).date()
     
     if period == "week":
         # Start = Monday of this week, End = Monday of next week
