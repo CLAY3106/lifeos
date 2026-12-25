@@ -17,3 +17,6 @@ setup-opencode-remote.ps1
 # Local test artifacts
 test.db
 .pytest_cache/
+
+# Local logs (contain environment details, never publish)
+logs.txt
